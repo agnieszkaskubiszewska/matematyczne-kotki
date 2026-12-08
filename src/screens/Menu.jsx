@@ -4,6 +4,7 @@ import { ALL_TOPICS, ENGLISH_EXTRA, MATH_TOPICS, TOPIC_GROUPS, TOPIC_LABELS } fr
 
 const CHIP_LABELS = { ...TOPIC_LABELS, english: `Słówka (+${ENGLISH_EXTRA} szczurów)` }
 import { TOTAL_DAYS, isTestMode, playedToday } from '../game/storage.js'
+import { DECOR_UNLOCK } from '../game/decor.js'
 import Sprite from '../pixel/Sprite.jsx'
 import { CAT_SIT, CAT_WALK_BLACK, GRAVE, GRAVE_COLORS, RAT_COLORS, RAT_WALK } from '../pixel/sprites.js'
 
@@ -107,7 +108,7 @@ export default function Menu({ state, onStart, onResume, onChangeTopics, onGo, o
           />
         )}
         <button className="btn" onClick={() => onGo('room')}>
-          Odwiedź kotki ({saved})
+          Odwiedź kotki ({saved}){saved >= DECOR_UNLOCK ? ' ✎' : ''}
         </button>
         <button className="btn" onClick={() => onGo('cemetery')}>
           Odwiedź cmentarz ({lost})

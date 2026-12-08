@@ -94,11 +94,18 @@ export default function App() {
         />
       )
     case 'victory':
-      return <Victory record={lastResult} cats={savedCats} onGo={setScreen} />
+      return <Victory record={lastResult} cats={savedCats} decor={state.decor} onGo={setScreen} />
     case 'defeat':
       return <Defeat record={lastResult} mourners={savedCats} onGo={setScreen} />
     case 'room':
-      return <Room cats={savedCats} onBack={() => setScreen('menu')} />
+      return (
+        <Room
+          cats={savedCats}
+          decor={state.decor}
+          onDecorChange={(decor) => update({ ...state, decor })}
+          onBack={() => setScreen('menu')}
+        />
+      )
     case 'cemetery':
       return <Cemetery graves={lostCats} onBack={() => setScreen('menu')} />
     case 'mistakes':
