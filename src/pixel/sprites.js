@@ -255,3 +255,188 @@ export const HEART = [
 
 export const HEART_COLORS = { O: '#2a1f2b', R: '#ff4d6d', r: '#ffb3c1' }
 export const HEART_EMPTY_COLORS = { O: '#2a1f2b', R: '#5b4b5c', r: '#5b4b5c' }
+
+// ---------- Ozdoby do urządzania pokoju ----------
+export const PLANT = [
+  '....O..O....',
+  '...OGOOGO...',
+  '.OOOGGOGGOO.',
+  'OGGOgGGGgGGO',
+  'OGgGGOGOGgGO',
+  '.OGGgGGGGGO.',
+  '..OOGGgGOO..',
+  '....OGGO....',
+  '.OOOOOOOOOO.',
+  '.OPPPPPPPPO.',
+  '..OPPPPPPO..',
+  '..OpPPPPpO..',
+  '..OPPPPPPO..',
+  '...OOOOOO...',
+]
+
+export const CACTUS = [
+  '....FF....',
+  '...OGGO...',
+  '.O.OGgO...',
+  'OGOOGGO.O.',
+  'OGGGGgOOGO',
+  '.OOOGGGGGO',
+  '...OGgOOO.',
+  '...OGGO...',
+  '.OOOOOOOO.',
+  '.OPPPPPPO.',
+  '..OpPPpO..',
+  '..OOOOOO..',
+]
+
+export const LAMP = [
+  '...OOOO...',
+  '..OYYYYO..',
+  '.OYYYYYYO.',
+  'OYYYYYYYYO',
+  'OOOOOOOOOO',
+  ...Array.from({ length: 14 }, () => '....OO....'),
+  '..OOOOOO..',
+  '.OPPPPPPO.',
+  '.OOOOOOOO.',
+]
+
+// Regał z książkami: rama, półki i kolorowe grzbiety różnej wysokości.
+const SHELF_BOOKS = [
+  ['R5', 'R5', 'B4', 'B4', 'k0', 'G5', 'Y3', 'Y3', 'k0', 'P4', 'P4', 'B5'],
+  ['k0', 'Y4', 'Y4', 'G5', 'G5', 'R3', 'k0', 'k0', 'B5', 'B5', 'P4', 'k0'],
+  ['G4', 'G4', 'P5', 'k0', 'R4', 'R4', 'Y5', 'Y5', 'k0', 'k0', 'B3', 'B3'],
+]
+
+function bookshelfGrid() {
+  const W = 16
+  const rows = []
+  for (let y = 0; y < 21; y++) {
+    if (y === 0 || y === 20) {
+      rows.push('O'.repeat(W))
+      continue
+    }
+    const shelf = Math.floor((y - 2) / 6)
+    const inShelf = (y - 2) % 6
+    let row = ''
+    for (let x = 0; x < W; x++) {
+      if (x === 0 || x === W - 1) row += 'O'
+      else if (x === 1 || x === W - 2 || y === 1 || inShelf === 5 || shelf > 2) row += 'W'
+      else {
+        const [c, h] = SHELF_BOOKS[shelf][x - 2]
+        row += 5 - inShelf <= Number(h) ? c : 'k'
+      }
+    }
+    rows.push(row)
+  }
+  rows.push('.OO..........OO.')
+  return rows
+}
+
+export const BOOKSHELF = bookshelfGrid()
+
+// Obrazek z górami i słońcem
+function landscapeGrid() {
+  const W = 20
+  const H = 15
+  const rows = []
+  for (let y = 0; y < H; y++) {
+    let row = ''
+    for (let x = 0; x < W; x++) {
+      let c
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) c = 'F'
+      else if (y >= H - 4) c = (x + y) % 5 ? 'G' : 'g'
+      else if (Math.hypot(x - 14.5, y - 4) < 2.2) c = 'Y'
+      else if (y >= 4 + Math.abs(x - 6) * 0.9) c = y < 6 ? 'w' : 'M'
+      else if (y >= 6 + Math.abs(x - 12) * 1.1) c = 'm'
+      else c = 's'
+      row += c
+    }
+    rows.push(row)
+  }
+  return rows
+}
+
+export const LANDSCAPE = landscapeGrid()
+
+// Portret kotka w ramce – siedzący kotek na tle
+export const CAT_PORTRAIT = [
+  'FFFFFFFFFFFFFFFF',
+  'FbbbbbbbbbbbbbbF',
+  ...CAT_SIT[0].map((row) => 'Fb' + row.replace(/\./g, 'b') + 'bF'),
+  'FbbbbbbbbbbbbbbF',
+  'FFFFFFFFFFFFFFFF',
+]
+
+export const FISHBOWL = [
+  '...OOOOOO...',
+  '..OwwwwwwO..',
+  '.OTTTTTTTTO.',
+  'OTTTTTTTTTTO',
+  'OTTTFFTTTTTO',
+  'OTTFFFFFTFTO',
+  'OTTTFFTTFFTO',
+  'OTTTTTTTTFTO',
+  'OTgTTTTTTTTO',
+  '.OgTTTTTgTO.',
+  '..OOOOOOOO..',
+  '.OSSSSSSSSO.',
+  '.OOOOOOOOOO.',
+]
+
+export const YARN = [
+  '..OOOO....',
+  '.OYyYYO...',
+  'OYYyYYyO..',
+  'OyYYyYYO..',
+  'OYyYYyYO..',
+  '.OYYyYO...',
+  '..OOOOYYYY',
+]
+
+export const CAT_BED = [
+  '..OOOOOOOOOOOOOO..',
+  '.OBBBBBBBBBBBBBBO.',
+  'OBBOccccccccccOBBO',
+  'OBBOccccccccccOBBO',
+  'OBBBOOOOOOOOOOBBBO',
+  'OBBBBBBBBBBBBBBBBO',
+  '.OOOOOOOOOOOOOOOO.',
+]
+
+export const CLOCK = [
+  '..OOOOOO..',
+  '.OWWWWWWO.',
+  'OWWWOWWWWO',
+  'OWWWOWWWWO',
+  'OWWWOOOWWO',
+  'OWWWWWWWWO',
+  '.OWWWWWWO.',
+  '..OOOOOO..',
+]
+
+export const TABLE = [
+  'OOOOOOOOOOOOOOOOOO',
+  'OWWWWWWWWWWWWWWWWO',
+  'OOOOOOOOOOOOOOOOOO',
+  ...Array.from({ length: 6 }, () => '.OWO..........OWO.'),
+  '.OOO..........OOO.',
+]
+
+export const XMAS_TREE = [
+  '......YY......',
+  '.....OYYO.....',
+  '.....OGGO.....',
+  '....OGGRGO....',
+  '...OGGGGGGO...',
+  '....OGBGGGO...',
+  '...OGGGGYGGO..',
+  '..OGRGGGGGGGO.',
+  '...OGGGGGBGO..',
+  '..OGGYGGGGGRGO',
+  '.OGGGGGGRGGGGO',
+  'OOOOOOOOOOOOOO',
+  '.....OLLO.....',
+  '....OPPPPO....',
+  '....OOOOOO....',
+]

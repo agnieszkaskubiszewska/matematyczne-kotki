@@ -25,6 +25,8 @@ export function newState() {
     mistakesLog: [],
     // ostatnio wybrane kategorie zadań (null – wszystkie)
     topics: null,
+    // urządzony pokój kotków: [{ id, type, x, y, flip }] (null – pokój domyślny)
+    decor: null,
   }
 }
 

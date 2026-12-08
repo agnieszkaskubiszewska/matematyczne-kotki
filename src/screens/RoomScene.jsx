@@ -1,22 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { catColors } from '../game/cats.js'
 import Sprite from '../pixel/Sprite.jsx'
-import {
-  ARMCHAIR,
-  ARMCHAIR_COLORS,
-  BOWL,
-  BOWL_COLORS,
-  CAT_SIT,
-  CAT_WALK,
-  FIREPLACE,
-  FIREPLACE_COLORS,
-  POSTER,
-  POSTER_COLORS,
-  SCRATCHER,
-  SCRATCHER_COLORS,
-  SOFA,
-  SOFA_COLORS,
-} from '../pixel/sprites.js'
+import { CAT_SIT, CAT_WALK } from '../pixel/sprites.js'
+import { CATALOG, DEFAULT_DECOR, clampPos } from '../game/decor.js'
 
 // Kotki chodzą po podłodze: x i y w % sceny (y liczone od dołu).
 const FLOOR = { minX: 2, maxX: 84, minY: 2, maxY: 20 }
@@ -94,30 +80,84 @@ function RoomCat({ cat, highlight }) {
   )
 }
 
-export default function RoomScene({ cats, highlightDay }) {
+function DecorItem({ item, editing, selected, onPointerDown }) {
+  const def = CATALOG[item.type]
+  if (!def) return null
+  return (
+    <div
+      className={`furniture ${editing ? 'editable' : ''} ${selected ? 'selected' : ''}`}
+      onPointerDown={onPointerDown}
+      style={{
+        left: `${item.x}%`,
+        bottom: `${item.y}%`,
+        // rzeczy bliżej dołu są bliżej nas; przesuwana zawsze na wierzchu
+        zIndex: selected ? 150 : Math.round(100 - item.y),
+      }}
+    >
+      <Sprite frames={def.frames} colors={def.colors} fps={def.fps ?? 0} flip={item.flip} />
+    </div>
+  )
+}
+
+// decor – lista rzeczy w pokoju (null – pokój domyślny).
+// W trybie urządzania (editing) rzeczy można przeciągać myszką albo palcem.
+export default function RoomScene({ cats, highlightDay, decor, editing = false, selectedId, onSelect, onMove }) {
+  const items = decor ?? DEFAULT_DECOR
+  const innerRef = useRef(null)
+  const drag = useRef(null)
+  const [dragPos, setDragPos] = useState(null)
+
+  function startDrag(e, item) {
+    if (!editing) return
+    e.preventDefault()
+    e.stopPropagation()
+    onSelect?.(item.id)
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = {
+      item,
+      rect: innerRef.current.getBoundingClientRect(),
+      startX: e.clientX,
+      startY: e.clientY,
+    }
+  }
+
+  function moveDrag(e) {
+    const d = drag.current
+    if (!d) return
+    const x = d.item.x + ((e.clientX - d.startX) / d.rect.width) * 100
+    const y = d.item.y - ((e.clientY - d.startY) / d.rect.height) * 100
+    setDragPos({ id: d.item.id, ...clampPos(d.item.type, x, y) })
+  }
+
+  function endDrag() {
+    if (!drag.current) return
+    if (dragPos?.id === drag.current.item.id) onMove?.(dragPos.id, dragPos.x, dragPos.y)
+    drag.current = null
+    setDragPos(null)
+  }
+
   return (
     <div className="room">
-      <div className="room-inner" style={{ '--px': '0.7cqw' }}>
+      <div
+        ref={innerRef}
+        className={`room-inner ${editing ? 'editing' : ''}`}
+        style={{ '--px': '0.7cqw' }}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onPointerDown={() => editing && onSelect?.(null)}
+      >
         <div className="window" />
-        <div className="furniture" style={{ left: '32%', top: '8%' }}>
-          <Sprite frames={[POSTER]} colors={POSTER_COLORS} />
-        </div>
         <div className="rug" />
-        <div className="furniture" style={{ left: '3%', bottom: '32%' }}>
-          <Sprite frames={FIREPLACE} colors={FIREPLACE_COLORS} fps={5} />
-        </div>
-        <div className="furniture" style={{ left: '30%', bottom: '28%' }}>
-          <Sprite frames={[SOFA]} colors={SOFA_COLORS} />
-        </div>
-        <div className="furniture" style={{ left: '66%', bottom: '28%' }}>
-          <Sprite frames={[ARMCHAIR]} colors={ARMCHAIR_COLORS} />
-        </div>
-        <div className="furniture" style={{ left: '88%', bottom: '25%' }}>
-          <Sprite frames={[SCRATCHER]} colors={SCRATCHER_COLORS} />
-        </div>
-        <div className="furniture" style={{ left: '24%', bottom: '18%' }}>
-          <Sprite frames={[BOWL]} colors={BOWL_COLORS} />
-        </div>
+        {items.map((item) => (
+          <DecorItem
+            key={item.id}
+            item={dragPos?.id === item.id ? { ...item, ...dragPos } : item}
+            editing={editing}
+            selected={editing && item.id === selectedId}
+            onPointerDown={(e) => startDrag(e, item)}
+          />
+        ))}
         {cats.map((cat) => (
           <RoomCat key={cat.day} cat={cat} highlight={cat.day === highlightDay} />
         ))}
