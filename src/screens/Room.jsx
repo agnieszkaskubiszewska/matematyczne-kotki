@@ -35,7 +35,7 @@ function catsWord(n) {
   return `${n} kotków`
 }
 
-export default function Room({ cats, decor, onDecorChange, onBack }) {
+export default function Room({ cats, decor, onDecorChange, unlocks, girlOut, onGirlChange, onBack }) {
   const [editing, setEditing] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
   const unlocked = cats.length >= DECOR_UNLOCK || isTestMode()
@@ -50,10 +50,21 @@ export default function Room({ cats, decor, onDecorChange, onBack }) {
     setSelectedId(item.id)
   }
 
+  const girl = unlocks.girl && girlOut
+
   let hint
   if (editing) hint = 'Przeciągnij rzecz, żeby ją przesunąć. Kliknij, żeby ją wybrać.'
+  else if (girl && unlocks.feed) hint = 'Chodź dziewczynką strzałkami ← ↑ → ↓. Przy misce naciśnij spację, żeby nakarmić kotki!'
+  else if (girl) hint = 'Chodź dziewczynką strzałkami ← ↑ → ↓ (albo klawiszami W A S D).'
   else if (cats.length === 0) hint = 'Pokój czeka na pierwszego kotka. Uratuj go!'
   else hint = 'Kliknij kotka, żeby zobaczyć, jak ma na imię.'
+
+  // następna nagroda, która jeszcze czeka na uratowane kotki
+  let nextLock = null
+  if (unlocked && !unlocks.girl)
+    nextLock = `Uratuj jeszcze ${catsWord(unlocks.girlAt - cats.length)}, a dziewczynka z obrazka wyjdzie do kotków!`
+  else if (unlocks.girl && !unlocks.feed)
+    nextLock = `Uratuj jeszcze ${catsWord(unlocks.feedAt - cats.length)}, a dziewczynka będzie mogła karmić kotki!`
 
   return (
     <div className="screen">
@@ -65,6 +76,8 @@ export default function Room({ cats, decor, onDecorChange, onBack }) {
         selectedId={selectedId}
         onSelect={setSelectedId}
         onMove={(id, x, y) => change(items.map((i) => (i.id === id ? { ...i, x, y } : i)))}
+        girl={girl}
+        canFeed={unlocks.feed}
       />
       <p className="hint">{hint}</p>
 
@@ -106,7 +119,21 @@ export default function Room({ cats, decor, onDecorChange, onBack }) {
         </p>
       )}
 
+      {!editing && nextLock && <p className="hint locked">🔒 {nextLock}</p>}
+
       <div className="menu-buttons row">
+        {unlocks.girl && !editing && (
+          <button
+            className={`btn ${girl ? '' : 'btn-start'}`}
+            onClick={(e) => {
+              // spacja ma karmić kotki, a nie wciskać ponownie ten przycisk
+              e.currentTarget.blur()
+              onGirlChange(!girlOut)
+            }}
+          >
+            {girl ? 'Dziewczynka wraca do obrazka' : 'Zaproś dziewczynkę z obrazka'}
+          </button>
+        )}
         {unlocked ? (
           <button
             className={`btn ${editing ? 'btn-start' : ''}`}
