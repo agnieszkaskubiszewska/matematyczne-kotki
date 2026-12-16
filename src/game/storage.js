@@ -1,5 +1,7 @@
 // Postęp gry trzymamy w localStorage przeglądarki – GitHub Pages
 // to statyczna strona, więc nie ma serwera ani bazy danych.
+import { DECOR_UNLOCK } from './decor.js'
+
 const KEY = 'matematyczne-kotki-v1'
 
 export const TOTAL_DAYS = 30
@@ -27,13 +29,28 @@ export function newState() {
     topics: null,
     // urządzony pokój kotków: [{ id, type, x, y, flip }] (null – pokój domyślny)
     decor: null,
+    // przy ilu uratowanych kotkach dziewczynka wychodzi z obrazka
+    girlUnlockAt: DECOR_UNLOCK + 1,
+    // czy dziewczynka jest teraz w pokoju (a nie na obrazku)
+    girlOut: false,
   }
 }
 
 export function loadState() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return { ...newState(), ...JSON.parse(raw) }
+    if (raw) {
+      const saved = JSON.parse(raw)
+      const state = { ...newState(), ...saved }
+      // Zapis sprzed nagrody z dziewczynką: odblokuje się przy następnym uratowanym kotku
+      // (ale nie wcześniej niż po urządzaniu pokoju).
+      if (saved.girlUnlockAt == null) {
+        const savedCats = state.days.filter((d) => d.result === 'saved').length
+        state.girlUnlockAt = Math.max(savedCats, DECOR_UNLOCK) + 1
+        saveState(state)
+      }
+      return state
+    }
   } catch {
     // uszkodzony zapis – zaczynamy od nowa
   }

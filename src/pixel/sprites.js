@@ -243,6 +243,50 @@ export const POSTER_COLORS = {
   d: '#ffffff',
 }
 
+// Pusty plakat – dziewczynka wyszła z obrazka do pokoju
+export const POSTER_EMPTY_COLORS = Object.fromEntries(
+  Object.keys(POSTER_COLORS).map((k) => [k, k === 'F' ? POSTER_COLORS.F : POSTER_COLORS.b]),
+)
+
+// ---------- Dziewczynka z plakatu, cała postać, przodem ----------
+const GIRL_BODY = [
+  '.OO........OO.',
+  'OHhO......OhHO',
+  'OHHHOOOOOOHHHO',
+  'OHHHHHHHHHHHHO',
+  'OHHSSSSSSSSHHO',
+  'OHSSESSSSESSHO',
+  'OHSSESSSSESSHO',
+  'OHSCSSSSSSCSHO',
+  'OHHSSSMMSSSHHO',
+  'OHHOSSSSSSOHHO',
+  'OHHHOOSSOOHHHO',
+  'OHHODDDDDDOHHO',
+  'OHODDDDDDDDOHO',
+  'OHODDdDDdDDOHO',
+  '.OSODDDDDDOSO.',
+  '.OSODDdDDDOSO.',
+  '..OPPPPPPPPO..',
+  '.OPPPPPPPPPPO.',
+  'OPPPPPPPPPPPPO',
+  'OOOOOOOOOOOOOO',
+  '...OSO..OSO...',
+]
+
+export const GIRL_STAND = [[...GIRL_BODY, '...OSO..OSO...', '..OKKO..OKKO..', '..OOOO..OOOO..']]
+
+export const GIRL_WALK = [
+  [...GIRL_BODY, '..OKKO..OSO...', '..OOOO..OKKO..', '........OOOO..'],
+  [...GIRL_BODY, '...OSO..OKKO..', '..OKKO..OOOO..', '..OOOO........'],
+]
+
+export const GIRL_COLORS = {
+  ...POSTER_COLORS,
+  O: '#2a1f2b',
+  P: '#8e6bbf',
+  K: '#d9485f',
+}
+
 // Serduszko i trumienka do paska postępu w menu
 export const HEART = [
   '.OO.OO.',

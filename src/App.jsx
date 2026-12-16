@@ -10,6 +10,7 @@ import {
   todayStr,
 } from './game/storage.js'
 import { makeDayTasks, ratsFor } from './game/tasks.js'
+import { unlocksFor } from './game/unlocks.js'
 import Battle from './screens/Battle.jsx'
 import Cemetery from './screens/Cemetery.jsx'
 import Defeat from './screens/Defeat.jsx'
@@ -82,6 +83,7 @@ export default function App() {
 
   const savedCats = state.days.filter((d) => d.result === 'saved')
   const lostCats = state.days.filter((d) => d.result === 'lost')
+  const unlocks = unlocksFor(state)
 
   switch (screen) {
     case 'battle':
@@ -94,7 +96,7 @@ export default function App() {
         />
       )
     case 'victory':
-      return <Victory record={lastResult} cats={savedCats} decor={state.decor} onGo={setScreen} />
+      return <Victory record={lastResult} cats={savedCats} decor={state.decor} unlocks={unlocks} onGo={setScreen} />
     case 'defeat':
       return <Defeat record={lastResult} mourners={savedCats} onGo={setScreen} />
     case 'room':
@@ -103,6 +105,9 @@ export default function App() {
           cats={savedCats}
           decor={state.decor}
           onDecorChange={(decor) => update({ ...state, decor })}
+          unlocks={unlocks}
+          girlOut={state.girlOut}
+          onGirlChange={(girlOut) => update({ ...state, girlOut })}
           onBack={() => setScreen('menu')}
         />
       )

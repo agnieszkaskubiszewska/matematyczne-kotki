@@ -24,6 +24,11 @@ Zasady:
 - pierwsza zła odpowiedź – ostrzeżenie i druga szansa na to samo zadanie,
 - druga zła odpowiedź – szczury podchodzą bliżej; po 3 takich błędach dopadają kotka,
 - uratowane kotki mieszkają w pokoju, a te, których nie udało się uratować, trafiają na cmentarz,
+- nagrody za uratowane kotki:
+  - po 6 kotkach można urządzać pokój kotków,
+  - po kolejnym kotku dziewczynka z obrazka na ścianie wychodzi do pokoju –
+    chodzi się nią strzałkami albo W A S D (na ekranie dotykowym przyciskami pod sceną),
+  - po 2 następnych kotkach dziewczynka może karmić kotki: przy misce trzeba nacisnąć spację,
 - w menu „Trudne zadania” widać wszystkie zadania, przy których padła zła odpowiedź.
 
 Postęp zapisuje się w przeglądarce (localStorage). Dodanie `?test` do adresu

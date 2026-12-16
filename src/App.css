@@ -967,3 +967,70 @@
     transform: scale(1);
   }
 }
+
+/* ---------- Dziewczynka z obrazka ---------- */
+.room-girl {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.girl-says {
+  position: absolute;
+  bottom: 100%;
+  white-space: nowrap;
+}
+
+.room-cat .eat-heart {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: eat-heart 1s ease-in-out infinite alternate;
+}
+
+@keyframes eat-heart {
+  to {
+    transform: translate(-50%, -0.8cqw);
+  }
+}
+
+.girl-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px) auto;
+  grid-template-areas:
+    '. up . feed'
+    'left down right feed';
+  gap: 6px;
+  align-items: center;
+  touch-action: none;
+  user-select: none;
+}
+
+.pad-btn {
+  width: 52px;
+  height: 44px;
+  font-size: 1.2rem;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.pad-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.pad-up { grid-area: up; }
+.pad-left { grid-area: left; }
+.pad-down { grid-area: down; }
+.pad-right { grid-area: right; }
+
+.pad-feed {
+  grid-area: feed;
+  margin-left: 14px;
+}
