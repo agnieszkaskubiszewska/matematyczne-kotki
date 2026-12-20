@@ -9,7 +9,7 @@ import {
   saveState,
   todayStr,
 } from './game/storage.js'
-import { makeDayTasks, ratsFor } from './game/tasks.js'
+import { addToHistory, makeDayTasks, ratsFor } from './game/tasks.js'
 import { unlocksFor } from './game/unlocks.js'
 import Battle from './screens/Battle.jsx'
 import Cemetery from './screens/Cemetery.jsx'
@@ -36,6 +36,7 @@ export default function App() {
       ...current.state,
       days: [...current.state.days, record],
       mistakesLog: [...current.state.mistakesLog, ...(current.wrongAnswers ?? [])],
+      history: addToHistory(current.state.history, current.tasks.slice(0, current.index)),
       battle: null,
     })
     setLastResult(record)
@@ -59,7 +60,7 @@ export default function App() {
       cat: catForDay(state.seed, day),
       topics,
       ratsTotal,
-      tasks: makeDayTasks(seededRandom(Date.now()), ratsTotal, topics),
+      tasks: makeDayTasks(seededRandom(Date.now()), ratsTotal, topics, state.history),
       index: 0,
       chased: 0,
       mistakes: 0,
@@ -76,7 +77,7 @@ export default function App() {
     // zadanie z drugą szansą zostaje, żeby nie zgubić jego wpisu na liście trudnych
     const keep = battle.tasks.slice(0, battle.index + (battle.warned ? 1 : 0))
     const ratsTotal = ratsFor(topics, RATS_PER_DAY)
-    const fresh = makeDayTasks(seededRandom(Date.now()), Math.max(1, ratsTotal - battle.chased), topics)
+    const fresh = makeDayTasks(seededRandom(Date.now()), Math.max(1, ratsTotal - battle.chased), topics, state.history, keep)
     update({ ...state, topics, battle: { ...battle, topics, ratsTotal, tasks: [...keep, ...fresh] } })
     setScreen('battle')
   }
@@ -90,6 +91,7 @@ export default function App() {
       return (
         <Battle
           battle={state.battle}
+          history={state.history}
           onChange={(battle) => update({ ...state, battle })}
           onFinish={(battle, result) => finishBattle({ ...battle, state }, result)}
           onExit={() => setScreen('menu')}
