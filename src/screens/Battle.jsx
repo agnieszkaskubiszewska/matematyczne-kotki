@@ -51,7 +51,7 @@ function AnalogClock({ h, m }) {
   )
 }
 
-export default function Battle({ battle, onChange, onFinish, onExit }) {
+export default function Battle({ battle, history, onChange, onFinish, onExit }) {
   const [input, setInput] = useState('')
   // wybrany przycisk: dzień tygodnia albo odpowiedź do wyboru (słówka)
   const [day, setDay] = useState(null)
@@ -112,7 +112,7 @@ export default function Battle({ battle, onChange, onFinish, onExit }) {
       next.wrongAnswers = [...wrongAnswers.slice(0, -1), updated]
     }
     if (next.index >= next.tasks.length) {
-      next.tasks = [...next.tasks, makeExtraTask(seededRandom(Date.now()), next.tasks, battle.topics)]
+      next.tasks = [...next.tasks, makeExtraTask(seededRandom(Date.now()), next.tasks, battle.topics, history)]
     }
     onChange(next)
 
@@ -141,7 +141,7 @@ export default function Battle({ battle, onChange, onFinish, onExit }) {
         }, current.long ? 3600 : 2400)
       }
     }
-  }, [phase, input, day, battle, ratsTotal, onChange, onFinish])
+  }, [phase, input, day, battle, history, ratsTotal, onChange, onFinish])
 
   const press = useCallback(
     (key) => {

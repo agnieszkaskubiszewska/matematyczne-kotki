@@ -1,10 +1,15 @@
+import { BANK } from './bank.js'
 import { makeEnglishTask } from './english.js'
 import { pick, randInt as r, shuffle } from './random.js'
+import { PEOPLE, WEEKDAYS, formatTime, plural } from './words.js'
+
+export { WEEKDAYS, formatTime }
 
 // Gracz ma drugą szansę przy każdym zadaniu, więc zadania są wymagające
-// od pierwszego dnia: dodawanie i odejmowanie do 300, mnożenie i dzielenie
-// na wyższych liczbach z tabliczki (np. 8 · 9).
-const MAX = 300
+// od pierwszego dnia: dodawanie i odejmowanie do 1000 (zawsze z przekroczeniem
+// progu), mnożenie i dzielenie na wyższych liczbach z tabliczki (np. 8 · 9).
+// Zadania z treścią są w bank.js.
+const MAX_MISSING = 300
 
 // Zadanie: { topic, text, answer, kind, long?, clock? }
 // kind: 'number' – liczba; 'time' – godzina (answer w minutach od północy);
@@ -12,9 +17,9 @@ const MAX = 300
 // 'weekday' – dzień tygodnia (answer to indeks w WEEKDAYS);
 // 'dayTime' – dzień tygodnia i godzina (answer: { day, minutes });
 // 'choice' – wybór jednej z options (answer to indeks; słówka angielskie).
+// tpl – nazwa szablonu z bazy zadań z treścią (bank.js).
 // long – zadanie tekstowe, wyświetlane w karcie pod sceną zamiast w chmurce.
 
-export const WEEKDAYS = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela']
 export const WEEKDAYS_SHORT = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd']
 
 export const TOPIC_LABELS = {
@@ -37,34 +42,7 @@ export const TOPIC_LABELS = {
   english: 'Angielski',
 }
 
-const NAMES = ['Ola', 'Kuba', 'Zosia', 'Antek', 'Hania', 'Franek', 'Lena', 'Staś', 'Maja', 'Tymek']
-
-// miesiące bez lutego – jego długość zależy od roku
-const MONTHS = [
-  { name: 'marzec', of: 'marca', days: 31 },
-  { name: 'kwiecień', of: 'kwietnia', days: 30 },
-  { name: 'maj', of: 'maja', days: 31 },
-  { name: 'czerwiec', of: 'czerwca', days: 30 },
-  { name: 'lipiec', of: 'lipca', days: 31 },
-  { name: 'sierpień', of: 'sierpnia', days: 31 },
-  { name: 'wrzesień', of: 'września', days: 30 },
-  { name: 'październik', of: 'października', days: 31 },
-  { name: 'listopad', of: 'listopada', days: 30 },
-  { name: 'grudzień', of: 'grudnia', days: 31 },
-]
-
-// Polska odmiana: 1 kotek, 2 kotki, 5 kotków, 22 kotki, 12 kotków
-function plural(n, one, few, many) {
-  if (n === 1) return one
-  const d = n % 10
-  const t = n % 100
-  return d >= 2 && d <= 4 && (t < 12 || t > 14) ? few : many
-}
-
-export function formatTime(minutes) {
-  const m = ((minutes % 1440) + 1440) % 1440
-  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
-}
+const NAMES = PEOPLE.map((p) => p.n)
 
 function toRoman(n) {
   const symbols = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
@@ -81,17 +59,62 @@ function toRoman(n) {
 const t = formatTime
 const variant = (rng, variants) => pick(rng, variants)(rng)
 
+// przekroczenie progu dziesiątkowego przy dodawaniu i odejmowaniu
+const carries = (a, b) => (a % 10) + (b % 10) > 10
+const borrows = (a, b) => a % 10 < b % 10
+
+// losuje do skutku, aż liczby spełnią warunek szablonu
+function retry(make) {
+  for (;;) {
+    const task = make()
+    if (task) return task
+  }
+}
+
 const TOPICS = {
-  add(rng) {
-    const a = r(rng, 40, MAX - 40)
-    const b = r(rng, 15, MAX - a)
-    return { text: `${a} + ${b}`, answer: a + b }
-  },
-  sub(rng) {
-    const a = r(rng, 100, MAX)
-    const b = r(rng, 15, a - 10)
-    return { text: `${a} − ${b}`, answer: a - b }
-  },
+  add: (rng) =>
+    variant(rng, [
+      // dwie liczby trzycyfrowe
+      (rng) =>
+        retry(() => {
+          const [a, b] = [r(rng, 125, 780), r(rng, 115, 680)]
+          return a + b <= 1000 && carries(a, b) && { text: `${a} + ${b}`, answer: a + b }
+        }),
+      // trzycyfrowa i dwucyfrowa z przekroczeniem setki
+      (rng) =>
+        retry(() => {
+          const [a, b] = [r(rng, 135, 890), r(rng, 35, 98)]
+          const ok = a % 100 + b > 100 && (a % 10) + (b % 10) > 10
+          return ok && { text: rng() < 0.5 ? `${a} + ${b}` : `${b} + ${a}`, answer: a + b }
+        }),
+      // trzy składniki
+      (rng) =>
+        retry(() => {
+          const [a, b, c] = [r(rng, 110, 480), r(rng, 35, 190), r(rng, 26, 98)]
+          return carries(a, b) && carries(a + b, c) && { text: `${a} + ${b} + ${c}`, answer: a + b + c }
+        }),
+    ]),
+  sub: (rng) =>
+    variant(rng, [
+      // dwie liczby trzycyfrowe
+      (rng) =>
+        retry(() => {
+          const [a, b] = [r(rng, 310, 990), r(rng, 115, 790)]
+          return a - b >= 25 && borrows(a, b) && { text: `${a} − ${b}`, answer: a - b }
+        }),
+      // od pełnych setek
+      (rng) => {
+        const a = r(rng, 4, 10) * 100
+        const b = r(rng, 12, a / 10 - 4) * 10 + r(rng, 1, 9)
+        return { text: `${a} − ${b}`, answer: a - b }
+      },
+      // dwa odjemniki
+      (rng) =>
+        retry(() => {
+          const [a, b, c] = [r(rng, 320, 900), r(rng, 115, 260), r(rng, 26, 98)]
+          return a - b - c >= 15 && borrows(a, b) && borrows(a - b, c) && { text: `${a} − ${b} − ${c}`, answer: a - b - c }
+        }),
+    ]),
   mul(rng) {
     const a = r(rng, 6, 9)
     const b = r(rng, 4, 9)
@@ -104,82 +127,6 @@ const TOPICS = {
     const result = r(rng, 4, 9)
     return { text: `${divisor * result} : ${divisor}`, answer: result }
   },
-
-  clock: (rng) =>
-    variant(rng, [
-      (rng) => {
-        const h = r(rng, 1, 12)
-        const m = r(rng, 0, 11) * 5
-        return { text: 'Która godzina jest na zegarze?', kind: 'time12', answer: h * 60 + m, clock: { h, m } }
-      },
-      (rng) => {
-        const start = r(rng, 6, 20) * 60 + r(rng, 0, 11) * 5
-        const add = r(rng, 3, 19) * 5
-        return { text: `Jest ${t(start)}. Która godzina będzie za ${add} minut?`, kind: 'time', answer: (start + add) % 1440 }
-      },
-      (rng) => {
-        const start = r(rng, 8, 18) * 60 + r(rng, 0, 11) * 5
-        const length = r(rng, 6, 30) * 5
-        const event = pick(rng, ['Film', 'Mecz', 'Koncert', 'Przedstawienie'])
-        return {
-          text: `${event} zaczyna się o ${t(start)}, a kończy o ${t(start + length)}. Ile minut trwa?`,
-          answer: length,
-        }
-      },
-      (rng) => {
-        const start = r(rng, 0, 23) * 60
-        const hours = r(rng, 25, 100)
-        return {
-          text: `Jest ${t(start)}. Która godzina będzie za ${hours} ${plural(hours, 'godzinę', 'godziny', 'godzin')}?`,
-          kind: 'time',
-          answer: (start + hours * 60) % 1440,
-        }
-      },
-      (rng) => {
-        const h = r(rng, 2, 5)
-        const m = r(rng, 1, 11) * 5
-        return { text: `Ile minut to ${h} ${plural(h, 'godzina', 'godziny', 'godzin')} i ${m} minut?`, answer: h * 60 + m }
-      },
-    ]),
-
-  calendar: (rng) =>
-    variant(rng, [
-      (rng) => {
-        const day = r(rng, 0, 6)
-        const n = r(rng, 8, 40)
-        return {
-          text: `Dziś jest ${WEEKDAYS[day]}. Jaki dzień tygodnia będzie za ${n} dni?`,
-          kind: 'weekday',
-          answer: (day + n) % 7,
-        }
-      },
-      (rng) => {
-        const i = r(rng, 0, MONTHS.length - 2)
-        const [a, b] = [MONTHS[i], MONTHS[i + 1]]
-        return { text: `Ile dni mają razem ${a.name} i ${b.name}?`, answer: a.days + b.days }
-      },
-      (rng) => {
-        const w = r(rng, 2, 6)
-        const d = r(rng, 1, 6)
-        return {
-          text: `Ile dni to ${w} ${plural(w, 'tydzień', 'tygodnie', 'tygodni')} i ${d} ${plural(d, 'dzień', 'dni', 'dni')}?`,
-          answer: w * 7 + d,
-        }
-      },
-      (rng) => {
-        const i = r(rng, 0, MONTHS.length - 2)
-        const d1 = r(rng, 10, MONTHS[i].days)
-        const d2 = r(rng, 1, 20)
-        return {
-          text: `Dziś jest ${d1} ${MONTHS[i].of}. Za ile dni będzie ${d2} ${MONTHS[i + 1].of}?`,
-          answer: MONTHS[i].days - d1 + d2,
-        }
-      },
-      (rng) => {
-        const n = r(rng, 2, 9)
-        return { text: `Ile godzin mają ${n} ${plural(n, 'doba', 'doby', 'dób')}?`, answer: n * 24 }
-      },
-    ]),
 
   // dzień tygodnia i godzina po długiej podróży
   travel: (rng) => {
@@ -229,145 +176,6 @@ const TOPICS = {
     ])
   },
 
-  money: (rng) =>
-    variant(rng, [
-      (rng) => {
-        const budget = pick(rng, [20, 50, 100, 200])
-        const [item1, item2] = shuffle(rng, ['książkę', 'piórnik', 'zabawkę', 'farby', 'puzzle', 'kredki'])
-        const p1 = r(rng, 3, Math.floor(budget * 0.4))
-        const p2 = r(rng, 3, Math.floor(budget * 0.4))
-        return {
-          text: `${pick(rng, NAMES)} ma ${budget} zł. Kupuje ${item1} za ${p1} zł i ${item2} za ${p2} zł. Ile złotych reszty dostaje?`,
-          answer: budget - p1 - p2,
-        }
-      },
-      (rng) => {
-        const price = r(rng, 2, 9)
-        const n = r(rng, 3, 9)
-        return {
-          text: `Zeszyt kosztuje ${price} zł. Ile złotych trzeba zapłacić za ${n} ${plural(n, 'zeszyt', 'zeszyty', 'zeszytów')}?`,
-          answer: price * n,
-        }
-      },
-      (rng) => {
-        const zl = r(rng, 1, 9)
-        const gr = r(rng, 1, 19) * 5
-        return { text: `Ile groszy to ${zl} zł ${gr} gr?`, answer: zl * 100 + gr }
-      },
-      (rng) => {
-        const gr = r(rng, 2, 9) * 10
-        const n = r(rng, 2, 9)
-        return {
-          text: `Lizak kosztuje ${gr} gr. Ile groszy trzeba zapłacić za ${n} ${plural(n, 'lizak', 'lizaki', 'lizaków')}?`,
-          answer: gr * n,
-        }
-      },
-      (rng) => {
-        const a = r(rng, 1, 4)
-        const b = r(rng, 1, 6)
-        const c = r(rng, 1, 5)
-        return {
-          text:
-            `${pick(rng, NAMES)} ma ${a} ${plural(a, 'banknot', 'banknoty', 'banknotów')} po 20 zł, ` +
-            `${b} ${plural(b, 'monetę', 'monety', 'monet')} po 5 zł i ${c} ${plural(c, 'monetę', 'monety', 'monet')} po 2 zł. ` +
-            'Ile ma złotych?',
-          answer: a * 20 + b * 5 + c * 2,
-        }
-      },
-    ]),
-
-  length: (rng) =>
-    variant(rng, [
-      (rng) => {
-        const m = r(rng, 1, 4)
-        const cm = r(rng, 1, 99)
-        return { text: `Ile centymetrów to ${m} m ${cm} cm?`, answer: m * 100 + cm }
-      },
-      (rng) => {
-        const cm = r(rng, 2, 30)
-        const mm = r(rng, 1, 9)
-        return { text: `Ile milimetrów to ${cm} cm ${mm} mm?`, answer: cm * 10 + mm }
-      },
-      (rng) => {
-        const n = r(rng, 2, 6)
-        const lap = pick(rng, [100, 200, 250, 400])
-        return {
-          text: `${pick(rng, NAMES)} biegnie ${n} ${plural(n, 'okrążenie', 'okrążenia', 'okrążeń')} po ${lap} m. Ile metrów przebiega?`,
-          answer: n * lap,
-        }
-      },
-      (rng) => {
-        const km = r(rng, 1, 5)
-        const m = r(rng, 1, 9) * 100
-        return { text: `Ile metrów to ${km} km ${m} m?`, answer: km * 1000 + m }
-      },
-      (rng) => {
-        const m = r(rng, 1, 2)
-        const cut = r(rng, 15, 85)
-        return {
-          text: `Wstążka ma ${m} m długości. Odcinamy ${cut} cm. Ile centymetrów wstążki zostaje?`,
-          answer: m * 100 - cut,
-        }
-      },
-    ]),
-
-  mass: (rng) =>
-    variant(rng, [
-      (rng) => {
-        const kg = r(rng, 1, 4)
-        const dag = r(rng, 1, 99)
-        return { text: `Ile dekagramów to ${kg} kg ${dag} dag?`, answer: kg * 100 + dag }
-      },
-      (rng) => {
-        const dag = r(rng, 2, 30)
-        return { text: `Ile gramów to ${dag} dag?`, answer: dag * 10 }
-      },
-      (rng) => {
-        const kg = r(rng, 2, 5)
-        const kg2 = r(rng, 1, kg - 1)
-        const dag = r(rng, 1, 19) * 5
-        return {
-          text: `Torba z jabłkami waży ${kg} kg, a torba z gruszkami ${kg2} kg ${dag} dag. O ile dekagramów cięższa jest torba z jabłkami?`,
-          answer: kg * 100 - kg2 * 100 - dag,
-        }
-      },
-      (rng) => {
-        const n = r(rng, 2, 9)
-        const kg = pick(rng, [5, 10, 15, 20, 25])
-        return { text: `Ile kilogramów mąki jest w ${n} workach po ${kg} kg?`, answer: n * kg }
-      },
-      (rng) => {
-        const kg = r(rng, 1, 3)
-        return { text: `Ile dekagramów to ${kg} i pół kilograma?`, answer: kg * 100 + 50 }
-      },
-    ]),
-
-  capacity: (rng) =>
-    variant(rng, [
-      (rng) => {
-        const l = r(rng, 2, 6)
-        return { text: `Ile szklanek po ćwierć litra można napełnić z ${l} litrów soku?`, answer: l * 4 }
-      },
-      (rng) => {
-        const l = r(rng, 2, 9)
-        return { text: `Ile półlitrowych butelek można napełnić z ${l} litrów wody?`, answer: l * 2 }
-      },
-      (rng) => {
-        const times = r(rng, 2, 4)
-        const each = r(rng, 1, 3)
-        const total = r(rng, times * each + 2, 20)
-        return {
-          text: `W wiadrze jest ${total} litrów wody. Wylewamy ${times} razy po ${each} ${plural(each, 'litr', 'litry', 'litrów')}. Ile litrów zostaje?`,
-          answer: total - times * each,
-        }
-      },
-      (rng) => {
-        const n = r(rng, 2, 9)
-        const l = r(rng, 5, 12)
-        return { text: `Ile litrów wody mieści się w ${n} wiadrach po ${l} litrów?`, answer: n * l }
-      },
-    ]),
-
   roman: (rng) =>
     variant(rng, [
       (rng) => {
@@ -379,37 +187,6 @@ const TOPICS = {
         return {
           text: `Na liście jest data ${r(rng, 1, 28)}.${toRoman(month)}. Który to miesiąc? Podaj jego numer.`,
           answer: month,
-        }
-      },
-    ]),
-
-  perimeter: (rng) =>
-    variant(rng, [
-      (rng) => {
-        const a = r(rng, 3, 15)
-        const b = r(rng, 2, a - 1)
-        return { text: `Prostokąt ma boki ${a} cm i ${b} cm. Ile centymetrów ma jego obwód?`, answer: 2 * (a + b) }
-      },
-      (rng) => {
-        const a = r(rng, 3, 25)
-        return { text: `Kwadrat ma bok ${a} cm. Ile centymetrów ma jego obwód?`, answer: 4 * a }
-      },
-      (rng) => {
-        const a = r(rng, 3, 15)
-        return { text: `Kwadrat ma obwód ${4 * a} cm. Ile centymetrów ma jego bok?`, answer: a }
-      },
-      (rng) => {
-        const a = r(rng, 3, 15)
-        const b = r(rng, 3, 15)
-        const c = r(rng, Math.abs(a - b) + 1, a + b - 1)
-        return { text: `Trójkąt ma boki ${a} cm, ${b} cm i ${c} cm. Ile centymetrów ma jego obwód?`, answer: a + b + c }
-      },
-      (rng) => {
-        const a = r(rng, 5, 20)
-        const b = r(rng, 3, a - 1)
-        return {
-          text: `Ogródek ma kształt prostokąta o bokach ${a} m i ${b} m. Ile metrów siatki potrzeba na płot dookoła?`,
-          answer: 2 * (a + b),
         }
       },
     ]),
@@ -446,11 +223,11 @@ const TOPICS = {
     variant(rng, [
       (rng) => {
         const a = r(rng, 20, 200)
-        const b = r(rng, 15, MAX - a)
+        const b = r(rng, 15, MAX_MISSING - a)
         return { text: `? + ${b} = ${a + b}`, answer: a }
       },
       (rng) => {
-        const a = r(rng, 50, MAX)
+        const a = r(rng, 50, MAX_MISSING)
         const x = r(rng, 10, a - 5)
         return { text: `${a} − ? = ${a - x}`, answer: x }
       },
@@ -467,51 +244,6 @@ const TOPICS = {
         return { text: `${a} · ? = ${a * x}`, answer: x }
       },
     ]),
-
-  story: (rng) => {
-    const [n1, n2] = shuffle(rng, NAMES)
-    return variant(rng, [
-      () => {
-        const total = r(rng, 20, 30)
-        const girls = r(rng, 8, total - 8)
-        return { text: `W klasie jest ${total} dzieci. Dziewczynek jest ${girls}. Ilu jest chłopców?`, answer: total - girls }
-      },
-      () => {
-        const [n, k] = [r(rng, 3, 9), r(rng, 4, 12)]
-        return {
-          text: `${n1} ma ${n} ${plural(n, 'pudełko', 'pudełka', 'pudełek')} kredek, w każdym po ${k} ${plural(k, 'kredka', 'kredki', 'kredek')}. Ile kredek ma razem?`,
-          answer: n * k,
-        }
-      },
-      () => {
-        const [friends, each] = [r(rng, 3, 9), r(rng, 3, 9)]
-        const total = friends * each
-        return {
-          text: `${n1} ma ${total} ${plural(total, 'naklejkę', 'naklejki', 'naklejek')} i dzieli je po równo między ${friends} kolegów. Ile naklejek dostaje każdy?`,
-          answer: each,
-        }
-      },
-      () => {
-        const [a, diff] = [r(rng, 60, 150), r(rng, 10, 50)]
-        return { text: `${n1} ma ${a} zł, a ${n2} o ${diff} zł mniej. Ile złotych mają razem?`, answer: 2 * a - diff }
-      },
-      () => {
-        const [base, k] = [r(rng, 3, 12), r(rng, 2, 5)]
-        return {
-          text: `${n1} ma ${base} ${plural(base, 'kulkę', 'kulki', 'kulek')}, a ${n2} ${k} razy więcej. Ile kulek ma ${n2}?`,
-          answer: base * k,
-        }
-      },
-      () => {
-        const [rows, per] = [r(rng, 4, 9), r(rng, 5, 9)]
-        const done = r(rng, 5, rows * per - 5)
-        return {
-          text: `W sadzie rośnie ${rows} ${plural(rows, 'rząd', 'rzędy', 'rzędów')} drzew, po ${per} drzew w każdym rzędzie. Zerwano już jabłka z ${done} drzew. Z ilu drzew trzeba jeszcze zerwać jabłka?`,
-          answer: rows * per - done,
-        }
-      },
-    ])
-  },
 }
 
 // Kategorie do wyboru przed walką, pogrupowane jak w menu.
@@ -532,15 +264,73 @@ export const ENGLISH_EXTRA = 10
 
 const SHORT_TOPICS = new Set(['add', 'sub', 'mul', 'div', 'order', 'missing'])
 
-export function makeTask(rng, topic, used = new Set()) {
-  let task
-  for (let tries = 0; tries < 50; tries++) {
-    task = { topic, kind: 'number', ...(topic === 'english' ? makeEnglishTask(rng) : TOPICS[topic](rng)) }
-    if (!SHORT_TOPICS.has(topic)) task.long = true
-    if (!used.has(taskKey(task))) break
+// Pamięć zadań, żeby się nie powtarzały – także między dniami.
+// history (w zapisie gry): { keys, tpls } od najdawniejszych; tasks – zadania
+// z trwającej walki. Im większy numer, tym później zadanie było użyte.
+function makeMemory(history, tasks = []) {
+  const memory = { keys: new Map(), tpls: new Map(), count: 0 }
+  history?.tpls.forEach((tpl) => memory.tpls.set(tpl, memory.count++))
+  history?.keys.forEach((key) => memory.keys.set(key, memory.count++))
+  tasks.forEach((task) => remember(memory, task))
+  return memory
+}
+
+function remember(memory, task) {
+  memory.keys.set(hashKey(task), memory.count++)
+  if (task.tpl) memory.tpls.set(task.tpl, memory.count++)
+}
+
+// Historia po skończonej walce: dopisujemy zadania, które gracz zobaczył.
+const HISTORY_LIMIT = 3000
+export function addToHistory(history, tasks) {
+  const memory = makeMemory(history, tasks)
+  const byAge = (map) => [...map].sort((a, b) => a[1] - b[1]).map(([key]) => key)
+  return { keys: byAge(memory.keys).slice(-HISTORY_LIMIT), tpls: byAge(memory.tpls) }
+}
+
+// Szablony tematu od tego, którego nie było najdłużej (najpierw nieużyte).
+function templatesByAge(rng, topic, memory) {
+  const age = (id) => memory.tpls.get(`${topic}.${id}`) ?? -1
+  return shuffle(rng, Object.keys(BANK[topic])).sort((a, b) => age(a) - age(b))
+}
+
+function fromBank(rng, topic, id) {
+  const q = {
+    r: (min, max) => r(rng, min, max),
+    pick: (list) => pick(rng, list),
+    people: (n) => shuffle(rng, PEOPLE).slice(0, n),
   }
-  used.add(taskKey(task))
-  return task
+  // skip – wylosowane liczby nie pasują do historyjki
+  const { skip, ...task } = BANK[topic][id](q)
+  return skip ? fromBank(rng, topic, id) : { ...task, tpl: `${topic}.${id}` }
+}
+
+function makeTask(rng, topic, memory) {
+  // zadania spoza bazy mają jedno źródło, w bazie próbujemy kolejnych szablonów
+  const sources = BANK[topic]
+    ? templatesByAge(rng, topic, memory).map((id) => () => fromBank(rng, topic, id))
+    : [() => (topic === 'english' ? makeEnglishTask(rng) : TOPICS[topic](rng))]
+  let best
+  let bestAge = Infinity
+  // Szukamy zadania, którego jeszcze nie było. Gdy wszystkie już były (np. mała
+  // tabliczka mnożenia), bierzemy to, które było najdawniej.
+  for (const make of sources) {
+    for (let tries = 0; tries < 200 && bestAge >= 0; tries++) {
+      const task = { topic, kind: 'number', ...make() }
+      const age = memory.keys.get(hashKey(task)) ?? -1
+      if (age < bestAge) [best, bestAge] = [task, age]
+    }
+  }
+  if (!SHORT_TOPICS.has(topic)) best.long = true
+  remember(memory, best)
+  return best
+}
+
+// Krótki skrót treści (FNV-1a), żeby historia zajmowała mało miejsca w zapisie.
+function hashKey(task) {
+  let h = 0x811c9dc5
+  for (const ch of taskKey(task)) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193)
+  return (h >>> 0).toString(36)
 }
 
 function taskKey(task) {
@@ -556,21 +346,22 @@ export function ratsFor(topics, mathRats) {
 // Wybrane kategorie matematyczne dzielą się zadaniami po równo; przy nierównym
 // podziale losujemy, które kategorie dostaną jedno zadanie więcej.
 // Słówka angielskie to co czwarte zadanie (10 z 40), wymieszane z resztą.
-export function makeDayTasks(rng, count, topics = MATH_TOPICS) {
-  const used = new Set()
+// seen – zadania z trwającej walki (przy zmianie kategorii).
+export function makeDayTasks(rng, count, topics = MATH_TOPICS, history = null, seen = []) {
+  const memory = makeMemory(history, seen)
   const math = topics.filter((t) => t !== 'english')
   const english = topics.includes('english') ? Math.round((count * ENGLISH_EXTRA) / (30 + ENGLISH_EXTRA)) : 0
   const order = shuffle(rng, math)
   const list = Array.from({ length: count - english }, (_, i) => order[i % order.length])
   for (let i = 0; i < english; i++) list.push('english')
-  return shuffle(rng, list).map((topic) => makeTask(rng, topic, used))
+  return shuffle(rng, list).map((topic) => makeTask(rng, topic, memory))
 }
 
 // Zapasowe zadanie, gdy po błędach zabraknie zadań – zawsze z matematyki.
-export function makeExtraTask(rng, tasks, topics = MATH_TOPICS) {
-  const used = new Set(tasks.map(taskKey))
+export function makeExtraTask(rng, tasks, topics = MATH_TOPICS, history = null) {
+  const memory = makeMemory(history, tasks)
   const math = topics.filter((t) => t !== 'english')
-  return makeTask(rng, pick(rng, math.length ? math : MATH_TOPICS), used)
+  return makeTask(rng, pick(rng, math.length ? math : MATH_TOPICS), memory)
 }
 
 // ---------- Sprawdzanie i wyświetlanie odpowiedzi ----------
@@ -625,8 +416,10 @@ export function checkAnswer(task, input, day) {
 export function answerText(task) {
   switch (task.kind) {
     case 'time':
-    case 'time12':
       return formatTime(task.answer)
+    case 'time12':
+      // na tarczy zegara jest 12:05, a nie 0:05
+      return formatTime(task.answer < 60 ? task.answer + 720 : task.answer)
     case 'weekday':
       return WEEKDAYS[task.answer]
     case 'choice':

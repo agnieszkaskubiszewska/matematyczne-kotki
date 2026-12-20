@@ -25,6 +25,9 @@ export function newState() {
     // zadania z błędną odpowiedzią: { day, topic, text, answer, given: [...], fixed }
     // (starsze zapisy nie mają tego pola – loadState uzupełnia je pustą listą)
     mistakesLog: [],
+    // zadania, które już były, od najdawniejszych – żeby się nie powtarzały
+    // (keys – skróty treści, tpls – szablony z bazy zadań)
+    history: { keys: [], tpls: [] },
     // ostatnio wybrane kategorie zadań (null – wszystkie)
     topics: null,
     // urządzony pokój kotków: [{ id, type, x, y, flip }] (null – pokój domyślny)
